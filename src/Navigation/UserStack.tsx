@@ -1,10 +1,10 @@
 import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 
-import BottomTabNavigator from './BottomTabNavigator';
+import DrawerNavigator from './DrawerNavigator';
 
 export type UserStackParamList = {
-  Tabs: undefined;
+  Drawer :undefined;
 };
 
 type Props = {
@@ -20,9 +20,9 @@ export default function UserStack({onLogout}: Props) {
         headerShown: false,
       }}>
 
-      <Stack.Screen name="Tabs">
+      <Stack.Screen name="Drawer">
         {props => (
-          <BottomTabNavigator
+          <DrawerNavigator
             {...props}
             onLogout={onLogout}
           />

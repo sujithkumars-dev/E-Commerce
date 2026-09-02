@@ -10,6 +10,7 @@ import ProfileStack from './ProfileStack';
 import ProductsScreen from '../screens/ProductsScreen';
 import ProductStack from './ProductStack';
 import { Pressable } from 'react-native';
+import ProductTopTabNavigator from './ProductTopTabNavigator';
 
 type BottomTabNavigatorProps = {
     onLogout: () => void;
@@ -97,7 +98,7 @@ export default function BottomTabNavigator({
             />
             <Tab.Screen
                 name="Products"
-                component={ProductStack}
+                component={ProductTopTabNavigator}
                 options={{
                     tabBarIcon: ({ color, focused }) => (
                         <Feather

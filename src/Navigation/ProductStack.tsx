@@ -9,6 +9,7 @@ import ProductsScreen
 
 import ProductDetailScreen
   from '../screens/ProductDetailsScreen';
+import ProductTopTabNavigator from './ProductTopTabNavigator';
 
 
 export type ProductStackParamList = {
@@ -37,7 +38,7 @@ export default function ProductStack() {
 
       <Stack.Screen
         name="ProductsMain"
-        component={ProductsScreen}
+        component={ProductTopTabNavigator}
       />
 
       <Stack.Screen

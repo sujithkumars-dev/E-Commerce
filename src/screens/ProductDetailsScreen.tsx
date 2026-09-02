@@ -48,6 +48,7 @@ import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import LinearGradient from 'react-native-linear-gradient';
 import { fonts } from '../theme/fonts';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 
 type ProductDetailRouteProp =
@@ -60,8 +61,14 @@ type ProductDetailRouteProp =
 export default function ProductDetailScreen() {
 
   const [isLiked, setIsLiked] = useState(false);
-  const navigation =
-    useNavigation();
+
+  type ProductDetailNavigationProp =
+  NativeStackNavigationProp<
+    ProductStackParamList,
+    'ProductDetail'
+  >;
+ const navigation =
+  useNavigation<ProductDetailNavigationProp>();
 
   const route =
     useRoute<ProductDetailRouteProp>();
