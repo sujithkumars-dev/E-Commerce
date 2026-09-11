@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-
   Text,
   StyleSheet,
   TextInput,
@@ -20,16 +19,29 @@ import Feather from '@react-native-vector-icons/feather';
 import { colors } from '../theme/colors';
 import { fonts } from '../theme/fonts';
 import { AuthStackParamList } from '../Navigation/AuthStack';
+import { signInWithEmailAndPassword } from '@react-native-firebase/auth';
+import {
+  GoogleSignin,
+  GoogleSigninButton,
+} from '@react-native-google-signin/google-signin';
+import { auth } from '../services/firebase';
+import { PermissionsAndroid,Platform } from 'react-native';
+import {getMessaging} from '@react-native-firebase/messaging';
 
 type LoginScreenProps = {
   onLogin: () => void;
 };
 
 const LoginSchema = Yup.object().shape({
-  mobile: Yup.string()
-    .required('Mobile number is required')
-    .matches(/^[0-9]+$/, 'Only numbers are allowed')
-    .length(10, 'Mobile number must be 10 digits'),
+  email: Yup.string()
+    .email('Enter a valid email')
+    .required('Email is required'),
+
+  password: Yup.string()
+    .required('Password is required'),
+  // .matches(/^[0-9]+$/, 'Only numbers are allowed')
+  // .length(10, 'Mobile number must be 10 digits'),
+
 
   agreed: Yup.boolean()
     .oneOf([true], 'Please accept Terms and Conditions'),
@@ -39,12 +51,61 @@ export default function LoginScreen({
   onLogin,
 }: LoginScreenProps) {
 
-  const navigation =
-    useNavigation<
-      NativeStackNavigationProp<AuthStackParamList>
-    >();
+  // const navigation =
+  //   useNavigation<
+  //     NativeStackNavigationProp<AuthStackParamList>
+  //   >();
+  useEffect(() => {
+    GoogleSignin.configure({
+      webClientId: '1063903859414-cakgc69hb5u89oe79o8jh3679bb3sa9m.apps.googleusercontent.com',
+    });
+  }, []);
 
   const [focused, setFocused] = useState(false);
+//google sign in method
+const handleGoogleSignIn = async () => {
+  try {
+    await GoogleSignin.hasPlayServices();
+
+    const response = await GoogleSignin.signIn();
+
+    console.log('GOOGLE RESPONSE:', response);
+
+  } catch (error: any) {
+    console.log('GOOGLE LOGIN ERROR');
+    console.log('ERROR CODE:', error.code);
+    console.log('ERROR MESSAGE:', error.message);
+  }
+};
+const requestNotificationPermission = async ()=>{
+ if(Platform.OS!='android'){
+  return;
+ }
+ if(Platform.Version>=33){
+  const result = await PermissionsAndroid.request(
+    PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+  );
+      if (result === PermissionsAndroid.RESULTS.GRANTED) {
+      console.log('Notification permission granted');
+    } else {
+      console.log('Notification permission denied');
+    }
+ }
+};
+useEffect(() => {
+  requestNotificationPermission();
+  const getFCMToken = async()=>{
+    try{
+      const messagingInstance = getMessaging();
+      const token = await messagingInstance.getToken();
+      console.log('FCM TOKEN',token);
+
+    } catch(error:any){
+      console.log('FCM TOKEN ERROR',error)
+    }
+  };
+  getFCMToken();
+}, []);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -60,27 +121,21 @@ export default function LoginScreen({
 
           <Formik
             initialValues={{
-              mobile: '',
+              email: '',
+              password: '',
               agreed: false,
             }}
             validationSchema={LoginSchema}
             onSubmit={async values => {
               try {
-
-                await AsyncStorage.setItem(
-                  'mobileNumber',
-                  values.mobile,
+                const userCredential = await signInWithEmailAndPassword(
+                  auth,
+                  values.email,
+                  values.password,
                 );
-
-                navigation.navigate('Otp');
-
-              } catch (error) {
-
-                console.log(
-                  'Error saving mobile number:',
-                  error,
-                );
-
+                console.log("logged in successfull");
+              } catch (error: any) {
+                console.log("login error", error.message);
               }
             }}
           >
@@ -93,7 +148,6 @@ export default function LoginScreen({
               isValid,
               dirty,
             }) => (
-
               <>
                 {/* Main Content */}
 
@@ -104,47 +158,78 @@ export default function LoginScreen({
                   </Text>
 
                   <Text style={styles.subtitle}>
-                    Please enter your mobile number to continue.
+                    Please enter your email and password to continue.
                   </Text>
 
-                  {/* Mobile Number */}
+                  {/* Email */}
 
                   <View style={styles.mobileContainer}>
 
                     <Text style={styles.label}>
-                      Mobile number
+                      Email
                       <Text style={styles.required}>
                         *
                       </Text>
                     </Text>
 
                     <TextInput
-                      value={values.mobile}
+                      value={values.email}
                       onChangeText={text => {
-                        const numericText = text.replace(/[^0-9]/g, '');
-
-                        setFieldValue('mobile', numericText);
+                        setFieldValue('email', text);
                       }}
-                      placeholder="Ex: 8056841024"
-                      placeholderTextColor={
-                        colors.placeholder
-                      }
-                      keyboardType="number-pad"
-                      maxLength={10}
+                      placeholder="sujith@gmail.com"
+                      placeholderTextColor={colors.placeholder}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
                       style={[
                         styles.input,
                         focused && styles.inputFocused,
-                        touched.mobile &&
-                        errors.mobile &&
+                        touched.email &&
+                        errors.email &&
                         styles.inputError,
                       ]}
                       onFocus={() => setFocused(true)}
                       onBlur={() => setFocused(false)}
                     />
 
-                    {errors.mobile && (
+                    {touched.email && errors.email && (
                       <Text style={styles.errorText}>
-                        {errors.mobile}
+                        {errors.email}
+                      </Text>
+                    )}
+
+                  </View>
+
+                  {/* Password */}
+
+                  <View style={styles.mobileContainer}>
+
+                    <Text style={styles.label}>
+                      Password
+                      <Text style={styles.required}>
+                        *
+                      </Text>
+                    </Text>
+
+                    <TextInput
+                      value={values.password}
+                      onChangeText={text => {
+                        setFieldValue('password', text);
+                      }}
+                      placeholder="Enter your password"
+                      placeholderTextColor={colors.placeholder}
+                      secureTextEntry
+                      style={[
+                        styles.input,
+                        touched.password &&
+                        errors.password &&
+                        styles.inputError,
+                      ]}
+                    />
+
+                    {touched.password && errors.password && (
+                      <Text style={styles.errorText}>
+                        {errors.password}
                       </Text>
                     )}
 
@@ -165,7 +250,8 @@ export default function LoginScreen({
                     <View
                       style={[
                         styles.checkbox,
-                        values.agreed && styles.checkboxSelected,
+                        values.agreed &&
+                        styles.checkboxSelected,
                       ]}
                     >
                       {values.agreed && (
@@ -203,37 +289,24 @@ export default function LoginScreen({
                     onPress={() => handleSubmit()}
                     style={[
                       styles.continueButton,
-                      (!isValid || !dirty) && styles.continueButtonDisabled,
+                      (!isValid || !dirty) &&
+                      styles.continueButtonDisabled,
                     ]}
                   >
                     <Text style={styles.continueText}>
-                      Continue
+                      Login
                     </Text>
                   </Pressable>
-
-                  <View style={styles.changeNumberRow}>
-
-                    <Text style={styles.lostText}>
-                      Lost Mobile number?
-                    </Text>
-
-                    <Pressable
-                      onPress={() =>
-                        navigation.navigate('LostOtp')
-                      }
-                    >
-                      <Text style={styles.changeNumber}>
-                        Change Number
-                      </Text>
-                    </Pressable>
-
-                  </View>
+                  <GoogleSigninButton
+                    style={styles.googleButton}
+                    size={GoogleSigninButton.Size.Wide}
+                    color={GoogleSigninButton.Color.Light}
+                    onPress={handleGoogleSignIn}
+                  />
 
                 </View>
-
               </>
             )}
-
           </Formik>
         </View>
       </TouchableWithoutFeedback>
@@ -408,4 +481,9 @@ const styles = StyleSheet.create({
     color: colors.error,
     marginTop: 5,
   },
+  googleButton: {
+  width: '100%',
+  height: 48,
+  marginTop: 16,
+},
 });

@@ -38,6 +38,7 @@ import type {
 import type {
   ProductStackParamList,
 } from '../Navigation/ProductStack';
+import { colors } from '../theme/colors';
 
 
 
@@ -97,16 +98,19 @@ const navigation =
 
         <FlatList
           data={products}
-
+          numColumns={2}   
+          columnWrapperStyle={{
+            justifyContent: 'space-between',
+          }}
           keyExtractor={item =>
             item.id.toString()
           }
 
           renderItem={({item}) => (
-
+         
             <Pressable
               style={styles.card}
-              onPress={() => {
+                onPress={() => {
                 navigation.navigate(
                   'ProductDetail',
                   {
@@ -122,17 +126,27 @@ const navigation =
                 }}
                 style={styles.image}
               />
-
-              <Text style={styles.name}>
+              {/* <Text style={styles.badge}> 50%</Text> */}
+              <Text style={styles.name} >
                 {item.title}
               </Text>
 
               <Text style={styles.price}>
                 ₹{item.price}
               </Text>
+                          
+                        
+               <View style={styles.buynowbutton}>
+              <Text style={styles.buynowtext}>
+                Buy Now
+              </Text>
+                </View> 
+                        
+              
 
             </Pressable>
-
+            
+          
           )}
         />
 
@@ -145,7 +159,8 @@ const styles = StyleSheet.create({
 
   container: {
     flex: 1,
-    padding: 15,
+    padding: 10,
+    
   },
 
   title: {
@@ -155,15 +170,20 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    marginBottom: 20,
-    padding: 10,
+   flexDirection:'column',
+    padding: 12,
+    marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#EEEEEE',
-    borderRadius: 10,
+    borderRadius: 8,
+    backgroundColor:'white' ,
+    width:180, 
+    borderColor : "grey",
+     justifyContent:'space-between'
   },
+  
 
   image: {
-    width: '100%',
+   width:150, 
     height: 180,
     resizeMode: 'contain',
   },
@@ -182,5 +202,21 @@ const styles = StyleSheet.create({
   error: {
     color: 'red',
   },
+  buynowbutton:{
+    paddingHorizontal:10,
+    paddingVertical:10,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'black',
+  },
+ buynowtext:{
+   color:'white',
+   fontWeight:'bold'
+  },
+  badge:{
+    position:'absolute',
+    fontWeight:'bold'
+  }
 
 });

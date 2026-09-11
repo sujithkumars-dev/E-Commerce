@@ -1,0 +1,220 @@
+import React, {useState} from 'react';
+import {
+  Pressable,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+export default function SignInScreen() {
+  const [phoneNumber, setPhoneNumber] = useState('');
+
+  const isValidPhone = phoneNumber.length === 10;
+
+  const handleContinue = () => {
+    if (!isValidPhone) {
+      return;
+    }
+
+    console.log('Phone Number:', phoneNumber);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Pressable style={styles.backButton}>
+          <Text style={styles.backText}>‹</Text>
+        </Pressable>
+
+        <Text style={styles.headerTitle}>Sign in</Text>
+
+        <View style={styles.headerRight} />
+      </View>
+
+      <View style={styles.content}>
+        <Text style={styles.title}>Hey, we’ve missed you</Text>
+
+        <Text style={styles.subtitle}>
+          New chilling experiences are waiting{'\n'}
+          for you
+        </Text>
+
+        <Text style={styles.mobileLabel}>Mobile number</Text>
+
+        <View style={styles.phoneContainer}>
+          <TextInput
+            style={styles.phoneInput}
+            value={phoneNumber}
+            onChangeText={text => {
+              const numbersOnly = text.replace(/[^0-9]/g, '');
+              setPhoneNumber(numbersOnly);
+            }}
+            placeholder="Enter your mobile number"
+            placeholderTextColor="#B7B3B8"
+            keyboardType="phone-pad"
+            maxLength={10}
+          />
+        </View>
+
+        <Pressable
+          style={[
+            styles.continueButton,
+            isValidPhone && styles.continueButtonActive,
+          ]}
+          disabled={!isValidPhone}
+          onPress={handleContinue}>
+          <Text
+            style={[
+              styles.continueText,
+              isValidPhone && styles.continueTextActive,
+            ]}>
+            Continue
+          </Text>
+        </Pressable>
+
+        <View style={styles.signupContainer}>
+          <Text style={styles.signupNormal}>
+            Don’t have an account?
+          </Text>
+
+          <Pressable>
+            <Text style={styles.signupLink}>Sign up</Text>
+          </Pressable>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FAF8FA',
+  },
+
+  header: {
+    height: 60,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    borderBottomLeftRadius: 22,
+    borderBottomRightRadius: 22,
+  },
+
+  backButton: {
+    width: 35,
+    height: 35,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  backText: {
+    fontSize: 32,
+    fontWeight: '300',
+    color: '#4A414C',
+    marginTop: -4,
+  },
+
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#403A43',
+  },
+
+  headerRight: {
+    width: 35,
+  },
+
+  content: {
+    paddingHorizontal: 24,
+    paddingTop: 45,
+  },
+
+  title: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#403A43',
+    letterSpacing: -0.5,
+  },
+
+  subtitle: {
+    fontSize: 17,
+    lineHeight: 25,
+    color: '#5E5862',
+    marginTop: 12,
+  },
+
+  mobileLabel: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#403A43',
+    marginTop: 55,
+    marginBottom: 12,
+  },
+
+  phoneContainer: {
+    height: 62,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E2E5',
+    borderRadius: 17,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+  },
+
+  phoneInput: {
+    flex: 1,
+    height: 50,
+    fontSize: 15,
+    color: '#403A43',
+    paddingHorizontal: 5,
+  },
+
+  continueButton: {
+    height: 58,
+    backgroundColor: '#DFDDE0',
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 25,
+  },
+
+  continueButtonActive: {
+    backgroundColor: '#8B008F',
+  },
+
+  continueText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#B5B1B5',
+  },
+
+  continueTextActive: {
+    color: '#FFFFFF',
+  },
+
+  signupContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 35,
+  },
+
+  signupNormal: {
+    fontSize: 14,
+    color: '#514B54',
+  },
+
+  signupLink: {
+    fontSize: 14,
+    color: '#8B008F',
+    marginLeft: 5,
+    textDecorationLine: 'underline',
+    fontWeight: '600',
+  },
+});

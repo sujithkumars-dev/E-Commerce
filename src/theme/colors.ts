@@ -6,10 +6,10 @@ export const colors = {
 
   primary: '#2B38AC',
 
-  text: '#182231',
-  text1:'#ffff',
+  text: '#473B4A',
+  text1:'#473B4A',
   textSecondary: '#8A9097',
-  placeholder: '#B8BDC3',
+  placeholder: '#A49EA5',
 
   border: '#E3E5E8',
 

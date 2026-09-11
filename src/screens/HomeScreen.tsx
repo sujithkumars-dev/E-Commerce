@@ -1,13 +1,19 @@
-import React from 'react';
+// 
+import React, {useEffect} from 'react';
 import {View, Text} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {getApp} from '@react-native-firebase/app';
 
 export default function HomeScreen() {
+  useEffect(() => {
+    const app = getApp();
+
+    console.log('Firebase app name:', app.name);
+    console.log('Firebase project ID:', app.options.projectId);
+  }, []);
+
   return (
-    <SafeAreaView>
     <View>
-      <Text style={{fontSize:25,color:"blue"}}>Home Screen</Text>
+      <Text>Firebase Test</Text>
     </View>
-    </SafeAreaView>
   );
 }

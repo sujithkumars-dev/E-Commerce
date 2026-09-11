@@ -14,7 +14,18 @@ const TopTab = createMaterialTopTabNavigator<ProductTopTabParamList>();
 
 export default function ProductTopTabNavigator() {
   return (
-    <TopTab.Navigator>
+    <TopTab.Navigator
+      screenOptions={{
+        tabBarPressColor: 'transparent',
+        tabBarIndicatorStyle: {
+          backgroundColor: 'black',
+          height: 3,
+        },
+        tabBarLabelStyle: {
+          fontSize: 14,
+          fontWeight: 'bold',
+        },
+      }}>
       <TopTab.Screen
         name="All"
         component={ProductsScreen}

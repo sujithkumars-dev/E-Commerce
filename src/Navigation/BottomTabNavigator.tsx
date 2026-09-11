@@ -98,7 +98,7 @@ export default function BottomTabNavigator({
             />
             <Tab.Screen
                 name="Products"
-                component={ProductTopTabNavigator}
+                component={ProductStack}
                 options={{
                     tabBarIcon: ({ color, focused }) => (
                         <Feather

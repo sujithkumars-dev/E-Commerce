@@ -1,20 +1,110 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TextInput,
   Pressable,
+  ActivityIndicator,
 } from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { AuthStackParamList } from '../Navigation/AuthStack';
 
-import {colors} from '../theme/colors';
-import {fonts} from '../theme/fonts';
+import { colors } from '../theme/colors';
+import { fonts } from '../theme/fonts';
+
+import {
+
+  createUserWithEmailAndPassword
+} from '@react-native-firebase/auth';
+import { auth,firestore } from '../services/firebase';
+import { setDoc,getDoc, doc } from '@react-native-firebase/firestore';
+// import launchImageLibrary from '@react-native-image-picker';
+import { sendEmailVerification } from '@react-native-firebase/auth';
 
 export default function SignupScreen() {
+  const navigation =
+    useNavigation<
+      NativeStackNavigationProp<AuthStackParamList>
+    >();
+
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [gender, setGender] = useState('');
+  // const [gender, setGender] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoding] = useState(false);
+  // const[profileImage,setProfileImage]
+
+
+
+  const handleCreateaccount = async () => {
+
+    if (!fullName || !email || !password || !confirmPassword) {
+      console.log('Please fille the fields');
+      return true;
+    }
+    if (password != confirmPassword) {
+      console.log('Password should be same');
+      return;
+    }
+    try {
+      setLoding(true);
+
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+      
+      const user = userCredential.user;
+
+// Send verification email
+     await sendEmailVerification(user);
+
+
+      //after authentication it create a unique user id 
+      const uid = userCredential.user.uid;
+      //create a reference using collections(users) using that unique id
+      const useRef = doc(
+        firestore,
+        'users',
+        uid,
+      );
+     
+      //create a doc using setdoc()
+     await setDoc(useRef,{
+       fullName:fullName,
+       email:email
+     })
+      console.log('Account created successfully');
+      console.log('User UID:', userCredential.user.uid);
+
+      console.log('User Email:', userCredential.user.email);
+      navigation.navigate('Login');
+
+    } catch (error: any) {
+      console.log('SIGNUP ERROR:', error);
+      console.log('ERROR CODE:', error.code);
+      console.log('ERROR MESSAGE:', error.message);
+    }
+    setLoding(false);
+  };
+
+  // const handleselectimage = async ()=>{
+  //   const result = await launchImageLibrary({
+  //     mediaType :'photo',
+  //   });
+  // }
+  // if(result.didCancel){
+  //   console.log("user not select  a image");
+  // }
+  // if(result.errorCode){
+  //   console.log("error",result.errorMessage)
+  // }
+
 
   return (
     <SafeAreaView style={styles.container}>
@@ -36,6 +126,28 @@ export default function SignupScreen() {
         <Text style={styles.subtitle}>
           Kindly enter the details to create your account.
         </Text>
+        
+
+        {/* <View style={styles.profileContainer}>
+          <Pressable
+            style={styles.profileImageButton}
+            onPress={handleselectimage}>
+            {profileImage ? (
+              <Image
+                source={{ uri: profileImage }}
+                style={styles.profileImage}
+              />
+            ) : (
+              <Text style={styles.profileImageText}>
+                +
+              </Text>
+            )}
+            <Text style={styles.uploadText}> Upload Profile Image</Text>
+
+          </Pressable>
+
+        </View> */}
+
 
         {/* Full Name */}
         <View style={styles.fieldContainer}>
@@ -74,7 +186,7 @@ export default function SignupScreen() {
         </View>
 
         {/* Gender */}
-        <View style={styles.fieldContainer}>
+        {/* <View style={styles.fieldContainer}>
 
           <Text style={styles.label}>
             Gender
@@ -82,7 +194,7 @@ export default function SignupScreen() {
 
           <Pressable
             style={styles.genderInput}
-            onPress={() => {}}>
+            onPress={() => { }}>
 
             <Text
               style={[
@@ -98,24 +210,63 @@ export default function SignupScreen() {
 
           </Pressable>
 
+        </View> */}
+
+        <View style={styles.fieldContainer}>
+
+          <Text style={styles.label}>
+            Password
+          </Text>
+
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Enter password"
+            placeholderTextColor='grey'
+            secureTextEntry
+            style={styles.input}
+          />
+        </View>
+
+        <View style={styles.fieldContainer}>
+
+          <Text style={styles.label}>
+            Password
+          </Text>
+
+          <TextInput
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            placeholder="Enter password"
+            placeholderTextColor='grey'
+            secureTextEntry
+            style={styles.input}
+          />
         </View>
 
       </View>
+
+
+
 
       {/* Bottom */}
       <View style={styles.footer}>
 
         <Pressable
           style={styles.createButton}
-          onPress={() => {}}>
+          onPress={handleCreateaccount}
+          disabled={loading}>
+
+
           <Text style={styles.createText}>
-            Create
+            {loading ? <ActivityIndicator color={'white'} /> : <Text> Create </Text>}
           </Text>
+
         </Pressable>
 
         <Pressable
           style={styles.skipButton}
-          onPress={() => {}}>
+          onPress={() => { }}>
           <Text style={styles.skipText}>
             Skip
           </Text>
@@ -257,4 +408,24 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: colors.textSecondary,
   },
+  profileContainer :{
+    alignItems:'center',
+    marginTop:20,
+  },
+  // profileImageButton:{
+    
+  // },
+  // profileImage:{
+
+  // },
+  // profileImageText:{
+
+  // },
+  // uploadText:{
+      
+  // }
 });
+
+function NaviteStackNavigatorProp<T>() {
+  throw new Error('Function not implemented.');
+}

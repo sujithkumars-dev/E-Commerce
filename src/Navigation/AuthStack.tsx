@@ -4,11 +4,21 @@ import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import LoginScreen from '../screens/loginscreen';
 import LostOtpScreen from '../screens/LostMobileNumberScreen';
 import OtpScreen from '../screens/OtpScreen';
+import SignupScreen from '../screens/SignupScreen';
+import MFAScreen from '../screens/MFAScreen';
+import EmailVerificationScreen from '../screens/EmailVerificationScreen';
 
 export type AuthStackParamList = {
   Login: undefined;
   LostOtp: undefined;
-  Otp : undefined;
+  Signup :undefined;
+  MFASetup:undefined;
+   Otp: {
+    verificationId: string;
+    phoneNumber: string;
+  };
+  EmailVerification :undefined;
+
 };
 
 type AuthStackProps = {
@@ -25,7 +35,20 @@ export default function AuthStack({
       screenOptions={{
         headerShown: false,
       }}
-    >
+      initialRouteName="Signup"
+    > 
+        <Stack.Screen
+        name="Signup"
+        component={SignupScreen}
+      />
+        <Stack.Screen
+        name="EmailVerification"
+        component={EmailVerificationScreen}
+      />
+        <Stack.Screen
+        name="MFASetup"
+        component={MFAScreen}
+      />
 
       {/* Login Screen */}
       <Stack.Screen name="Login">
@@ -50,6 +73,7 @@ export default function AuthStack({
         name="LostOtp"
         component={LostOtpScreen}
       />
+    
 
     </Stack.Navigator>
   );
