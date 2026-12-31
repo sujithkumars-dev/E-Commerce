@@ -6,13 +6,14 @@ import {
   StyleSheet,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import Feather from '@react-native-vector-icons/feather';
 
 export default function MyAccountScreen() {
   const navigation = useNavigation();
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
 
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()}>
@@ -32,7 +33,7 @@ export default function MyAccountScreen() {
         My Account screen
       </Text>
 
-    </View>
+    </SafeAreaView>
   );
 }
 

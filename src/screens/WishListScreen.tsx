@@ -22,16 +22,22 @@
 //        flex :1,
 //     }
 // });
-import React, {useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
+  Alert,
+  Dimensions,
   View,
   Text,
+  TextInput,
+  Share,
   StyleSheet,
   FlatList,
-  Image,
   TouchableOpacity,
-  useWindowDimensions,
 } from 'react-native';
+import FastImage, {type ImageStyle} from '@d11/react-native-fast-image';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 
 import {colors} from '../theme/colors';
 import {fonts} from '../theme/fonts';
@@ -39,6 +45,12 @@ import {spacing} from '../theme/spacing';
 import {typography} from '../theme/typography';
 import Feather from '@react-native-vector-icons/feather';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import {useWishlist} from '../context/WishlistContext';
+import {useCart} from '../context/CartContext';
+import {fetchAllProductsForSearch} from '../services/productService';
+import type {SearchableProduct} from '../utils/fuzzySearch';
+import {hybridSearchProducts} from '../utils/hybridSearch';
+import type {UserStackParamList} from '../Navigation/UserStack';
 
 
 export interface Product {
@@ -51,89 +63,37 @@ export interface Product {
   discount?: string;
 }
 
-const products: Product[] = [
-  {
-    id: '1',
-    name: "Raymond Men's Suit",
-    brand: 'American Eagle',
-    price: '₹2700',
-    rating: 4.5,
-    image:
-      'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: '2',
-    name: "Raymond Men's Suit",
-    brand: 'American Eagle',
-    price: '₹2700',
-    rating: 4.5,
-    discount: '23% Off',
-    image:
-      'https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?w=600',
-  },
-  {
-    id: '3',
-    name: "Raymond Men's Suit",
-    brand: 'American Eagle',
-    price: '₹2700',
-    rating: 4.5,
-    discount: '23% Off',
-    image:
-      'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600',
-  },
-  {
-    id: '4',
-    name: "Raymond Men's Suit",
-    brand: 'American Eagle',
-    price: '₹2700',
-    rating: 4.5,
-    image:
-      'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600',
-  },
-  {
-    id: '5',
-    name: "Raymond Men's Suit",
-    brand: 'American Eagle',
-    price: '₹2700',
-    rating: 4.5,
-    image:
-      'https://images.unsplash.com/photo-1485968579580-b6d095142e6e?w=600',
-  },
-  {
-    id: '6',
-    name: "Raymond Men's Suit",
-    brand: 'American Eagle',
-    price: '₹2700',
-    rating: 4.5,
-    image:
-      'https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?w=600',
-  },
-];
-
 
 interface ProductCardProps {
   product: Product;
   isLiked: boolean;
   isRatingSelected: boolean;
+  cardWidth?: number;
   onHeartPress: (id: string) => void;
   onRatingPress: (id: string) => void;
   onSharePress?: (id: string) => void;
+  onPress?: (id: string) => void;
 }
 
-export const ProductCard = ({
+export const ProductCard = React.memo(({
   product,
   isLiked,
   isRatingSelected,
+  cardWidth: propCardWidth,
   onHeartPress,
   onRatingPress,
   onSharePress,
+  onPress,
 }: ProductCardProps) => {
-  const {width} = useWindowDimensions();
-
-  const cardWidth = (width - spacing.lg * 2 - spacing.md) / 2;
+  const cardWidth =
+    propCardWidth ??
+    (Dimensions.get('window').width - spacing.lg * 2 - spacing.md) / 2;
 
   return (
-    <View
+    <TouchableOpacity
+      activeOpacity={0.9}
+      disabled={!onPress}
+      onPress={() => onPress?.(product.id)}
       style={[
         styles.productCard,
         {
@@ -144,10 +104,14 @@ export const ProductCard = ({
       {/* Product Image */}
       <View style={styles.imageContainer}>
 
-        <Image
-          source={{uri: product.image}}
-          style={styles.productImage}
-          resizeMode="cover"
+        <FastImage
+          source={{
+            uri: product.image,
+            priority: FastImage.priority.normal,
+            cache: FastImage.cacheControl.immutable,
+          }}
+          style={styles.productImage as ImageStyle}
+          resizeMode={FastImage.resizeMode.cover}
         />
 
         {/* Discount */}
@@ -164,16 +128,11 @@ export const ProductCard = ({
           style={styles.heartButton}
           activeOpacity={0.5}
           onPress={() => onHeartPress(product.id)}>
-          <Feather name = {isLiked ? 'heart' : 'heart'}  color= {isLiked ? 'red' : 'black'} size={20} />
-
-          {/* <Text
-            style={[
-              styles.heart,
-              isLiked && styles.likedHeart,
-            ]}>
-             name = {isLiked ? 'heart' : 'heart-outline'}
-          </Text> */}
-
+          {isLiked ? (
+            <FontAwesome name="heart" color={colors.primary} size={18} />
+          ) : (
+            <Feather name="heart" color="black" size={20} />
+          )}
         </TouchableOpacity>
 
         {/* Share */}
@@ -200,7 +159,7 @@ export const ProductCard = ({
 
 
       {/* Brand */}
-      <Text style={styles.brand}>
+      <Text style={styles.brand} numberOfLines={1}>
         {product.brand}
       </Text>
 
@@ -237,77 +196,187 @@ export const ProductCard = ({
 
       </View>
 
-    </View>
+    </TouchableOpacity>
   );
-};
+});
 
 
 
 export default function WishListScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<UserStackParamList>>();
+  const {wishlistItems, likedIds, toggleWishlist} = useWishlist();
+  const {addToCart} = useCart();
 
-  const [likedProducts, setLikedProducts] = useState<string[]>([]);
+  const [selectedRatings, setSelectedRatings] = useState<
+    Record<string, boolean>
+  >({});
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [searchIndex, setSearchIndex] = useState<SearchableProduct[]>([]);
 
-  const [selectedRatings, setSelectedRatings] =
-    useState<string[]>([]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchInput);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
-  const handleHeartPress = (id: string) => {
+  const ensureSearchIndexLoaded = useCallback(async () => {
+    if (searchIndex.length > 0) {
+      return;
+    }
+    try {
+      const allItems = await fetchAllProductsForSearch();
+      setSearchIndex(allItems);
+    } catch (err) {
+      console.log('Wishlist search index load error:', err);
+    }
+  }, [searchIndex.length]);
 
-    setLikedProducts(previous => {
-
-      if (previous.includes(id)) {
-        return previous.filter(item => item !== id);
+  const handleToggleSearch = useCallback(() => {
+    setIsSearchOpen(previous => {
+      const next = !previous;
+      if (next) {
+        ensureSearchIndexLoaded();
+      } else {
+        setSearchInput('');
+        setDebouncedQuery('');
       }
-
-      return [...previous, id];
+      return next;
     });
+  }, [ensureSearchIndexLoaded]);
 
-  };
-
-
-  const handleRatingPress = (id: string) => {
-
-    setSelectedRatings(previous => {
-
-      if (previous.includes(id)) {
-        return previous.filter(item => item !== id);
+  const searchableWishlist = useMemo<SearchableProduct[]>(() => {
+    const indexById = new Map(searchIndex.map(item => [item.id, item]));
+    return wishlistItems.map(item => {
+      const meta = indexById.get(item.id);
+      if (meta) {
+        return {
+          ...meta,
+          ...item,
+        };
       }
-
-      return [...previous, id];
+      return {
+        ...item,
+        nameLower: item.name.toLowerCase(),
+        brandLower: item.brand.toLowerCase(),
+        categoryLower: '',
+        descriptionLower: '',
+        keywordsLower: [],
+      };
     });
+  }, [searchIndex, wishlistItems]);
 
-  };
+  const isSearching = debouncedQuery.trim().length > 0;
 
+  const displayedProducts = useMemo(() => {
+    if (!isSearching) {
+      return wishlistItems;
+    }
+    return hybridSearchProducts(searchableWishlist, debouncedQuery);
+  }, [debouncedQuery, isSearching, searchableWishlist, wishlistItems]);
 
-
-  const handleSharePress = (id: string) => {
-
-    console.log('Share product:', id);
-
-  };
-
-
-  const renderProduct = ({
-    item,
-  }: {
-    item: Product;
-  }) => {
-
-    return (
-      <ProductCard
-        product={item}
-        isLiked={likedProducts.includes(item.id)}
-        isRatingSelected={selectedRatings.includes(item.id)}
-        onHeartPress={handleHeartPress}
-        onRatingPress={handleRatingPress}
-        onSharePress={handleSharePress}
-      />
+  const handleAddAllToCart = useCallback(() => {
+    if (wishlistItems.length === 0) {
+      return;
+    }
+    wishlistItems.forEach(item => {
+      const numericPrice =
+        Number(String(item.price).replace(/[^0-9.]/g, '')) || 0;
+      addToCart({
+        id: item.id,
+        name: item.name,
+        brand: item.brand,
+        price: numericPrice,
+        image: item.image,
+      });
+    });
+    Alert.alert(
+      'Added to Cart',
+      `${wishlistItems.length} ${
+        wishlistItems.length === 1 ? 'product' : 'products'
+      } added to your cart.`,
+      [
+        {text: 'Continue', style: 'cancel'},
+        {
+          text: 'View Cart',
+          onPress: () => navigation.navigate('Tabs', {screen: 'Cart'}),
+        },
+      ],
     );
-  };
+  }, [addToCart, navigation, wishlistItems]);
 
+  const handleHeartPress = useCallback(
+    (id: string) => {
+      const target = wishlistItems.find(item => item.id === id);
+      if (target) {
+        toggleWishlist(target);
+      }
+    },
+    [toggleWishlist, wishlistItems],
+  );
 
+  const handleRatingPress = useCallback((id: string) => {
+    setSelectedRatings(previous => ({
+      ...previous,
+      [id]: !previous[id],
+    }));
+  }, []);
+
+  const handleSharePress = useCallback(
+    async (id: string) => {
+      const target = wishlistItems.find(item => item.id === id);
+      if (!target) {
+        return;
+      }
+      try {
+        await Share.share({
+          message: `Check out ${target.name} by ${target.brand} for ${target.price} on ShopQ!`,
+        });
+      } catch (err) {
+        console.log('Share error:', err);
+      }
+    },
+    [wishlistItems],
+  );
+
+  const handleProductPress = useCallback(
+    (id: string) => {
+      navigation.navigate('ProductDetail', {productId: id});
+    },
+    [navigation],
+  );
+
+  const keyExtractor = useCallback((item: Product) => item.id, []);
+
+  const renderProduct = useCallback(
+    ({item}: {item: Product}) => {
+      return (
+        <ProductCard
+          product={item}
+          isLiked={Boolean(likedIds[item.id])}
+          isRatingSelected={Boolean(selectedRatings[item.id])}
+          onHeartPress={handleHeartPress}
+          onRatingPress={handleRatingPress}
+          onSharePress={handleSharePress}
+          onPress={handleProductPress}
+        />
+      );
+    },
+    [
+      handleHeartPress,
+      handleProductPress,
+      handleRatingPress,
+      handleSharePress,
+      likedIds,
+      selectedRatings,
+    ],
+  );
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
 
       {/* Header */}
       <View style={styles.header}>
@@ -316,55 +385,109 @@ export default function WishListScreen() {
           Wishlist
         </Text>
 
-
         <View style={styles.headerActions}>
-
           {/* Search */}
           <TouchableOpacity
             activeOpacity={0.7}
-            style={styles.headerButton}>
-
-            <Text style={styles.searchIcon}>
-              ⌕
-            </Text>
-
+            style={styles.headerButton}
+            onPress={handleToggleSearch}>
+            <Feather
+              name={isSearchOpen ? 'x' : 'search'}
+              size={22}
+              color={colors.black}
+            />
           </TouchableOpacity>
-
-
-          {/* Shopping Bag */}
-          <TouchableOpacity
-            activeOpacity={0.7}
-            style={styles.headerButton}>
-
-            <Text style={styles.bagIcon}>
-              ♧
-            </Text>
-
-          </TouchableOpacity>
-
         </View>
 
       </View>
 
+      {isSearchOpen && (
+        <View style={styles.searchBarContainer}>
+          <Feather
+            name="search"
+            size={18}
+            color={colors.textSecondary}
+            style={styles.searchBarIcon}
+          />
+          <TextInput
+            value={searchInput}
+            onChangeText={text => {
+              setSearchInput(text);
+              ensureSearchIndexLoaded();
+            }}
+            placeholder="Search wishlist by style, brand, or product..."
+            placeholderTextColor={colors.placeholder}
+            autoFocus
+            returnKeyType="search"
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={styles.searchInput}
+          />
+          {searchInput.length > 0 && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => {
+                setSearchInput('');
+                setDebouncedQuery('');
+              }}
+              style={styles.clearButton}>
+              <Feather name="x" size={16} color={colors.textSecondary} />
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
 
       {/* Product Count */}
       <Text style={styles.productCount}>
-        27 Products
+        {isSearching
+          ? `${displayedProducts.length} Results`
+          : `${wishlistItems.length} Products`}
       </Text>
-
 
       {/* Product Grid */}
       <FlatList
-        data={products}
+        data={displayedProducts}
         renderItem={renderProduct}
-        keyExtractor={item => item.id}
+        keyExtractor={keyExtractor}
         numColumns={2}
         columnWrapperStyle={styles.columnWrapper}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={
+          displayedProducts.length === 0
+            ? styles.emptyListContent
+            : styles.listContent
+        }
         showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Feather
+              name={isSearching ? 'search' : 'heart'}
+              size={44}
+              color={colors.textSecondary}
+            />
+            <Text style={styles.emptyTitle}>
+              {isSearching ? 'No matching products' : 'Your wishlist is empty'}
+            </Text>
+            <Text style={styles.emptySubtitle}>
+              {isSearching
+                ? `No wishlist items found for "${debouncedQuery.trim()}".`
+                : 'Tap the heart icon on any product to save it here.'}
+            </Text>
+          </View>
+        }
       />
 
-    </View>
+      {wishlistItems.length > 0 && (
+        <View style={styles.addAllContainer}>
+          <TouchableOpacity
+            style={styles.addAllButton}
+            activeOpacity={0.85}
+            onPress={handleAddAllToCart}>
+            <Text style={styles.addAllText}>Add all to cart</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+    </SafeAreaView>
   );
 }
 
@@ -411,6 +534,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
+  searchBarContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
+    height: 44,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    backgroundColor: '#F7F8FA',
+  },
+
+  searchBarIcon: {
+    marginRight: spacing.sm,
+  },
+
+  searchInput: {
+    flex: 1,
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: colors.text,
+    paddingVertical: 0,
+  },
+
+  clearButton: {
+    padding: spacing.xs,
+  },
+
   searchIcon: {
     fontSize: 30,
     color: colors.black,
@@ -441,7 +593,7 @@ const styles = StyleSheet.create({
 
   listContent: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
+    paddingBottom: 96,
   },
 
   columnWrapper: {
@@ -468,7 +620,8 @@ const styles = StyleSheet.create({
 
     overflow: 'hidden',
 
-    backgroundColor: colors.disabled,
+    // Original: backgroundColor: colors.disabled,
+    backgroundColor: '#EDEDED',
 
     position: 'relative',
   },
@@ -530,6 +683,31 @@ heart: {
 
 likedHeart: {
   color: colors.error,
+},
+
+emptyListContent: {
+  flexGrow: 1,
+  paddingHorizontal: spacing.lg,
+},
+
+emptyContainer: {
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+  paddingVertical: spacing.xxxl,
+},
+
+emptyTitle: {
+  ...typography.bodyMedium,
+  color: colors.text,
+  marginTop: spacing.md,
+},
+
+emptySubtitle: {
+  ...typography.caption,
+  color: colors.textSecondary,
+  marginTop: spacing.xs,
+  textAlign: 'center',
 },
 
 
@@ -629,6 +807,33 @@ shareIcon: {
     fontSize: 13,
 
     color: colors.textSecondary,
+  },
+
+  addAllContainer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 80,
+    backgroundColor: colors.white,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    justifyContent: 'center',
+  },
+
+  addAllButton: {
+    height: 48,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+  },
+
+  addAllText: {
+    ...typography.button,
+    color: colors.white,
   },
 
 });

@@ -4,8 +4,13 @@ import {
   Text,
   StyleSheet,
   Pressable,
+  Alert,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation, useRoute} from '@react-navigation/native';
+import type {RouteProp} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import type {AuthStackParamList} from '../Navigation/AuthStack';
 
 import {
   CodeField,
@@ -20,6 +25,10 @@ import {fonts} from '../theme/fonts';
 const CELL_COUNT = 6;
 
 export default function EmailOtpScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
+  const route = useRoute<RouteProp<AuthStackParamList, 'EmailOtp'>>();
+  const email = route.params?.email || 'robert@gmail.com';
   const [otp, setOtp] = useState('');
 
   const ref = useBlurOnFulfill({
@@ -39,7 +48,7 @@ export default function EmailOtpScreen() {
       {/* Back */}
       <Pressable
         style={styles.backButton}
-        onPress={() => {}}>
+        onPress={() => navigation.goBack()}>
         <Text style={styles.backArrow}>‹</Text>
       </Pressable>
 
@@ -53,7 +62,7 @@ export default function EmailOtpScreen() {
         <Text style={styles.subtitle}>
           An OTP has been sent to{' '}
           <Text style={styles.mobileNumber}>
-             robert@gmail.com
+            {email}
           </Text>
           .
         </Text>
@@ -96,7 +105,11 @@ export default function EmailOtpScreen() {
             Didn't receive OTP?
           </Text>
 
-          <Pressable onPress={() => {}}>
+          <Pressable
+            onPress={() => {
+              setOtp('');
+              Alert.alert('OTP Sent', `A new OTP has been sent to ${email}.`);
+            }}>
             <Text style={styles.resendLink}>
               Resend
             </Text>
@@ -109,7 +122,13 @@ export default function EmailOtpScreen() {
       <View style={styles.footer}>
         <Pressable
           style={styles.verifyButton}
-          onPress={() => {}}>
+          onPress={() => {
+            if (otp.length === 6) {
+              navigation.navigate('NewMobileNumber');
+            } else {
+              Alert.alert('Invalid OTP', 'Please enter the 6-digit OTP.');
+            }
+          }}>
           <Text style={styles.verifyText}>
             Verify
           </Text>

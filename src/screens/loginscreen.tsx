@@ -1,411 +1,339 @@
-import React, { useEffect, useState } from 'react';
+import React, {useState} from 'react';
 import {
-
-  Text,
-  StyleSheet,
-  TextInput,
-  Pressable,
-  View,
-  TouchableWithoutFeedback,
+  ActivityIndicator,
+  Alert,
+  Image,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableWithoutFeedback,
+  View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Formik } from 'formik';
-import * as Yup from 'yup';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {sendPasswordResetEmail} from '@react-native-firebase/auth';
 import Feather from '@react-native-vector-icons/feather';
+import {Formik} from 'formik';
+import * as Yup from 'yup';
 
-import { colors } from '../theme/colors';
-import { fonts } from '../theme/fonts';
-import { AuthStackParamList } from '../Navigation/AuthStack';
+import {useAuth} from '../context/AuthContext';
+import {auth} from '../services/firebase';
+import {colors} from '../theme/colors';
+import {fonts} from '../theme/fonts';
+import type {AuthStackParamList} from '../Navigation/AuthStack';
 
 type LoginScreenProps = {
   onLogin: () => void;
 };
 
 const LoginSchema = Yup.object().shape({
-  mobile: Yup.string()
-    .required('Mobile number is required')
-    .matches(/^[0-9]+$/, 'Only numbers are allowed')
-    .length(10, 'Mobile number must be 10 digits'),
-
-  agreed: Yup.boolean()
-    .oneOf([true], 'Please accept Terms and Conditions'),
+  email: Yup.string()
+    .trim()
+    .email('Please enter a valid email address')
+    .required('Email is required'),
+  password: Yup.string()
+    .min(6, 'Password must be at least 6 characters')
+    .required('Password is required'),
 });
 
-export default function LoginScreen({
-  onLogin,
-}: LoginScreenProps) {
-
+export default function LoginScreen({onLogin: _onLogin}: LoginScreenProps) {
   const navigation =
-    useNavigation<
-      NativeStackNavigationProp<AuthStackParamList>
-    >();
+    useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
+  const {loginWithEmail} = useAuth();
 
-  const [focused, setFocused] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleForgotPassword = async (email: string) => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      Alert.alert(
+        'Enter Email',
+        'Please enter your email address first to reset your password.',
+      );
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, trimmedEmail);
+      Alert.alert(
+        'Reset Email Sent',
+        `A password reset link has been sent to ${trimmedEmail}.`,
+      );
+    } catch (err: any) {
+      Alert.alert(
+        'Reset Failed',
+        err?.message || 'Unable to send password reset email.',
+      );
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View style={{ flex: 1 }}>
-          <View style={styles.header}>
-            <Pressable onPress={() => { }}>
-              <Text style={styles.skip}>
-                Skip
-              </Text>
-            </Pressable>
-          </View>
-
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <Formik
-            initialValues={{
-              mobile: '',
-              agreed: false,
-            }}
+            initialValues={{email: '', password: ''}}
             validationSchema={LoginSchema}
-            onSubmit={async values => {
+            onSubmit={async (values, {setSubmitting}) => {
               try {
-
-                await AsyncStorage.setItem(
-                  'mobileNumber',
-                  values.mobile,
-                );
-
-                navigation.navigate('Otp');
-
-              } catch (error) {
-
-                console.log(
-                  'Error saving mobile number:',
-                  error,
-                );
-
+                await loginWithEmail(values.email.trim(), values.password);
+              } catch (err: any) {
+                const code = err?.code || '';
+                if (
+                  code === 'auth/invalid-credential' ||
+                  code === 'auth/wrong-password' ||
+                  code === 'auth/user-not-found'
+                ) {
+                  Alert.alert('Login Failed', 'Invalid email or password.');
+                } else if (code === 'auth/invalid-email') {
+                  Alert.alert(
+                    'Invalid Email',
+                    'Please enter a valid email address.',
+                  );
+                } else {
+                  Alert.alert(
+                    'Login Failed',
+                    err?.message || 'Unable to sign in. Please try again.',
+                  );
+                }
+              } finally {
+                setSubmitting(false);
               }
-            }}
-          >
+            }}>
             {({
               values,
               errors,
               touched,
-              setFieldValue,
+              handleChange,
+              handleBlur,
               handleSubmit,
+              isSubmitting,
               isValid,
               dirty,
-            }) => (
+            }) => {
+              const canSubmit = isValid && dirty && !isSubmitting;
+              return (
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={styles.scrollContent}>
+                <View style={styles.logoWrapper}>
+                  <Image
+                    source={require('../assets/images/Logo.png')}
+                    style={styles.logo}
+                    resizeMode="contain"
+                  />
+                </View>
 
-              <>
-                {/* Main Content */}
+                <Text style={styles.title}>Login</Text>
+                <Text style={styles.subtitle}>
+                  Enter your email and password
+                </Text>
 
-                <View style={styles.content}>
-
-                  <Text style={styles.title}>
-                    Login/Create Account
-                  </Text>
-
-                  <Text style={styles.subtitle}>
-                    Please enter your mobile number to continue.
-                  </Text>
-
-                  {/* Mobile Number */}
-
-                  <View style={styles.mobileContainer}>
-
-                    <Text style={styles.label}>
-                      Mobile number
-                      <Text style={styles.required}>
-                        *
-                      </Text>
-                    </Text>
-
-                    <TextInput
-                      value={values.mobile}
-                      onChangeText={text => {
-                        const numericText = text.replace(/[^0-9]/g, '');
-
-                        setFieldValue('mobile', numericText);
-                      }}
-                      placeholder="Ex: 8056841024"
-                      placeholderTextColor={
-                        colors.placeholder
-                      }
-                      keyboardType="number-pad"
-                      maxLength={10}
-                      style={[
-                        styles.input,
-                        focused && styles.inputFocused,
-                        touched.mobile &&
-                        errors.mobile &&
-                        styles.inputError,
-                      ]}
-                      onFocus={() => setFocused(true)}
-                      onBlur={() => setFocused(false)}
-                    />
-
-                    {errors.mobile && (
-                      <Text style={styles.errorText}>
-                        {errors.mobile}
-                      </Text>
-                    )}
-
-                  </View>
-
-                  {/* Terms */}
-
-                  <Pressable
-                    style={styles.termsRow}
-                    onPress={() =>
-                      setFieldValue(
-                        'agreed',
-                        !values.agreed,
-                      )
-                    }
-                  >
-
-                    <View
-                      style={[
-                        styles.checkbox,
-                        values.agreed && styles.checkboxSelected,
-                      ]}
-                    >
-                      {values.agreed && (
-                        <Feather
-                          name="check"
-                          size={14}
-                          color={colors.white}
-                        />
-                      )}
-                    </View>
-
-                    <Text style={styles.termsText}>
-                      I agree to{' '}
-                      <Text style={styles.termsLink}>
-                        Terms and Conditions.
-                      </Text>
-                    </Text>
-
-                  </Pressable>
-
-                  {touched.agreed && errors.agreed && (
-                    <Text style={styles.errorText}>
-                      {errors.agreed}
-                    </Text>
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>Email</Text>
+                  <TextInput
+                    value={values.email}
+                    onChangeText={handleChange('email')}
+                    onBlur={handleBlur('email')}
+                    placeholder="Ex: robert@gmail.com"
+                    placeholderTextColor={colors.placeholder}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    style={styles.underlineInput}
+                  />
+                  {touched.email && errors.email && (
+                    <Text style={styles.errorText}>{errors.email}</Text>
                   )}
-
                 </View>
 
-                {/* Bottom */}
-
-                <View style={styles.bottom}>
-
-                  <Pressable
-                    disabled={!isValid || !dirty}
-                    onPress={() => handleSubmit()}
-                    style={[
-                      styles.continueButton,
-                      (!isValid || !dirty) && styles.continueButtonDisabled,
-                    ]}
-                  >
-                    <Text style={styles.continueText}>
-                      Continue
-                    </Text>
-                  </Pressable>
-
-                  <View style={styles.changeNumberRow}>
-
-                    <Text style={styles.lostText}>
-                      Lost Mobile number?
-                    </Text>
-
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>Password</Text>
+                  <View style={styles.passwordUnderlineRow}>
+                    <TextInput
+                      value={values.password}
+                      onChangeText={handleChange('password')}
+                      onBlur={handleBlur('password')}
+                      placeholder="Enter your password"
+                      placeholderTextColor={colors.placeholder}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      style={styles.passwordInput}
+                    />
                     <Pressable
-                      onPress={() =>
-                        navigation.navigate('LostOtp')
-                      }
-                    >
-                      <Text style={styles.changeNumber}>
-                        Change Number
-                      </Text>
+                      onPress={() => setShowPassword(prev => !prev)}
+                      style={styles.eyeButton}>
+                      <Feather
+                        name={showPassword ? 'eye-off' : 'eye'}
+                        size={18}
+                        color={colors.textSecondary}
+                      />
                     </Pressable>
-
                   </View>
-
+                  {touched.password && errors.password && (
+                    <Text style={styles.errorText}>{errors.password}</Text>
+                  )}
                 </View>
 
-              </>
-            )}
+                <Pressable
+                  onPress={() => handleForgotPassword(values.email)}
+                  style={styles.forgotButton}>
+                  <Text style={styles.forgotText}>Forgot Password?</Text>
+                </Pressable>
 
+                <Pressable
+                  style={[
+                    styles.primaryButton,
+                    !canSubmit && styles.primaryButtonDisabled,
+                  ]}
+                  disabled={!canSubmit}
+                  onPress={() => handleSubmit()}>
+                  {isSubmitting ? (
+                    <ActivityIndicator color={colors.white} />
+                  ) : (
+                    <Text style={styles.primaryButtonText}>Log In</Text>
+                  )}
+                </Pressable>
+
+                <Pressable
+                  style={styles.switchAuthButton}
+                  onPress={() => navigation.navigate('Signup')}>
+                  <Text style={styles.switchAuthText}>
+                    Don&apos;t have an account?{' '}
+                    <Text style={styles.switchAuthLink}>Sign up</Text>
+                  </Text>
+                </Pressable>
+              </ScrollView>
+              );
+            }}
           </Formik>
-        </View>
-      </TouchableWithoutFeedback>
+        </TouchableWithoutFeedback>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: colors.white,
-    paddingHorizontal: 24,
   },
-
-  // ---------------- HEADER ----------------
-
-  header: {
-    alignItems: 'flex-end',
-    paddingTop: 0,
-  },
-
-  skip: {
-    fontFamily: fonts.medium,
-    fontSize: 16,
-    color: colors.primary,
-  },
-
-  // ---------------- CONTENT ----------------
-
-  content: {
+  flex: {
     flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
     paddingTop: 32,
+    paddingBottom: 32,
   },
-
-  title: {
-    fontSize: 22,
-    fontFamily: fonts.bold,
-    lineHeight: 30,
-  },
-
-  subtitle: {
-    marginTop: 2,
-    fontFamily: fonts.regular,
-    fontSize: 16,
-    lineHeight: 22,
-    color: colors.textSecondary,
-  },
-
-  // ---------------- MOBILE ----------------
-
-  mobileContainer: {
-    marginTop: 34,
-  },
-
-  label: {
-    fontFamily: fonts.regular,
-    fontSize: 16,
-    lineHeight: 22,
-    color: colors.text,
-    marginBottom: 8,
-  },
-
-  required: {
-    color: colors.error,
-  },
-
-  input: {
-    height: 58,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontFamily: fonts.regular,
-    fontSize: 16,
-    color: colors.text,
-    backgroundColor: colors.white,
-  },
-
-  inputFocused: {
-    borderColor: colors.primary,
-  },
-
-  // ---------------- TERMS ----------------
-
-  termsRow: {
-    flexDirection: 'row',
+  logoWrapper: {
     alignItems: 'center',
+    marginBottom: 36,
     marginTop: 12,
   },
-
-  checkbox: {
-    width: 18,
-    height: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 4,
-    marginRight: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+  logo: {
+    width: 56,
+    height: 56,
   },
-
-  checkboxSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-
-  termsText: {
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.textSecondary,
-  },
-
-  termsLink: {
-    fontFamily: fonts.bold,
+  title: {
+    fontSize: 26,
+    fontFamily: fonts.semiBold,
     color: colors.text,
   },
-
-  // ---------------- BOTTOM ----------------
-
-  bottom: {
-    paddingBottom: 28,
+  subtitle: {
+    marginTop: 6,
+    fontSize: 14,
+    fontFamily: fonts.regular,
+    color: colors.textSecondary,
+    marginBottom: 32,
   },
-
-  continueButton: {
-    height: 58,
-    borderRadius: 12,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
+  fieldContainer: {
+    marginBottom: 22,
   },
-
-  continueText: {
+  label: {
+    fontSize: 14,
     fontFamily: fonts.medium,
-    fontSize: 18,
+    color: colors.textSecondary,
+    marginBottom: 4,
+  },
+  underlineInput: {
+    height: 44,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    fontSize: 16,
+    fontFamily: fonts.medium,
+    color: colors.text,
+    paddingVertical: 8,
+    paddingHorizontal: 0,
+  },
+  passwordUnderlineRow: {
+    height: 44,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  passwordInput: {
+    flex: 1,
+    fontSize: 16,
+    fontFamily: fonts.medium,
+    color: colors.text,
+    paddingVertical: 8,
+    paddingHorizontal: 0,
+  },
+  eyeButton: {
+    padding: 6,
+  },
+  errorText: {
+    marginTop: 4,
+    fontSize: 12,
+    fontFamily: fonts.regular,
+    color: colors.error,
+  },
+  forgotButton: {
+    alignSelf: 'flex-end',
+    marginTop: -6,
+    marginBottom: 28,
+  },
+  forgotText: {
+    fontSize: 13,
+    fontFamily: fonts.medium,
+    color: colors.text,
+  },
+  primaryButton: {
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  primaryButtonDisabled: {
+    opacity: 0.5,
+  },
+  primaryButtonText: {
+    fontSize: 16,
+    fontFamily: fonts.semiBold,
     color: colors.white,
   },
-  continueButtonDisabled: {
-    backgroundColor: colors.border,
-  },
-
-
-  // ---------------- CHANGE NUMBER ----------------
-
-  changeNumberRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+  switchAuthButton: {
+    marginTop: 22,
     alignItems: 'center',
-    marginTop: 18,
   },
-
-  lostText: {
-    fontFamily: fonts.regular,
+  switchAuthText: {
     fontSize: 14,
-    color: colors.textSecondary,
+    fontFamily: fonts.medium,
+    color: colors.text,
   },
-
-  changeNumber: {
-    fontFamily: fonts.bold,
-    fontSize: 15,
-    color: colors.black,
-    marginLeft: 4,
-  },
-  inputError: {
-    borderColor: colors.error,
-  },
-
-  errorText: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.error,
-    marginTop: 5,
+  switchAuthLink: {
+    fontFamily: fonts.semiBold,
+    color: colors.primary,
   },
 });

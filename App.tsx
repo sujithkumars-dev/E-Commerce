@@ -8,6 +8,10 @@ import {Provider} from 'react-redux';
 
 import {store} from './src/store/store';
 
+import {AuthProvider} from './src/context/AuthContext';
+import {WishlistProvider} from './src/context/WishlistContext';
+import {CartProvider} from './src/context/CartContext';
+
 import AppNavigator from './src/Navigation/Index';
 
 
@@ -17,11 +21,23 @@ export default function App() {
 
       <SafeAreaProvider>
 
-        <NavigationContainer>
+        <AuthProvider>
 
-          <AppNavigator />
+          <WishlistProvider>
 
-        </NavigationContainer>
+            <CartProvider>
+
+              <NavigationContainer>
+
+                <AppNavigator />
+
+              </NavigationContainer>
+
+            </CartProvider>
+
+          </WishlistProvider>
+
+        </AuthProvider>
 
       </SafeAreaProvider>
 

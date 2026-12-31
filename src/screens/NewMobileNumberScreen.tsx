@@ -5,15 +5,35 @@ import {
   StyleSheet,
   TextInput,
   Pressable,
+  Alert,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type {AuthStackParamList} from '../Navigation/AuthStack';
 
 import {colors} from '../theme/colors';
 import {fonts} from '../theme/fonts';
 
 export default function NewMobileNumberScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const [mobile, setMobile] = useState('');
-  const [email, setEmail] = useState('');
+
+  const handleContinue = async () => {
+    const cleaned = mobile.replace(/[^0-9]/g, '');
+    if (cleaned.length !== 10) {
+      Alert.alert('Invalid Number', 'Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    try {
+      await AsyncStorage.setItem('mobileNumber', cleaned);
+      navigation.navigate('PhoneNumberChanged');
+    } catch (error) {
+      console.log('Error saving new mobile number:', error);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -21,7 +41,7 @@ export default function NewMobileNumberScreen() {
       {/* Back */}
       <Pressable
         style={styles.backButton}
-        onPress={() => {}}>
+        onPress={() => navigation.goBack()}>
         <Text style={styles.backArrow}>‹</Text>
       </Pressable>
 
@@ -66,7 +86,7 @@ export default function NewMobileNumberScreen() {
 
         <Pressable
           style={styles.continueButton}
-          onPress={() => {}}>
+          onPress={handleContinue}>
           <Text style={styles.continueText}>
             Continue
           </Text>

@@ -6,8 +6,12 @@ import {
   Pressable,
   TouchableWithoutFeedback,
   Keyboard,
+  Alert,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation, useRoute} from '@react-navigation/native';
+import type {RouteProp} from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
   CodeField,
@@ -18,6 +22,7 @@ import {
 
 import {colors} from '../theme/colors';
 import {fonts} from '../theme/fonts';
+import type {AuthStackParamList} from '../Navigation/AuthStack';
 
 const CELL_COUNT = 6;
 type OtpScreenProps = {
@@ -27,6 +32,9 @@ type OtpScreenProps = {
 export default function OtpScreen({
   onLogin,
 }: OtpScreenProps) {
+  const navigation = useNavigation();
+  const route = useRoute<RouteProp<AuthStackParamList, 'Otp'>>();
+  const mobile = route.params?.mobile || '8056841024';
   const [otp, setOtp] = useState('');
 
   const ref = useBlurOnFulfill({
@@ -48,7 +56,7 @@ export default function OtpScreen({
       {/* Back */}
       <Pressable
         style={styles.backButton}
-        onPress={() => {}}>
+        onPress={() => navigation.goBack()}>
         <Text style={styles.backArrow}>‹</Text>
       </Pressable>
 
@@ -62,7 +70,7 @@ export default function OtpScreen({
         <Text style={styles.subtitle}>
           An OTP has been sent to{' '}
           <Text style={styles.mobileNumber}>
-            8056841024
+            {mobile}
           </Text>
           .
         </Text>
@@ -106,7 +114,11 @@ export default function OtpScreen({
             Didn't receive OTP?
           </Text>
 
-          <Pressable onPress={() => {}}>
+          <Pressable
+            onPress={() => {
+              setOtp('');
+              Alert.alert('OTP Sent', `A new OTP has been sent to ${mobile}.`);
+            }}>
             <Text style={styles.resendLink}>
               Resend
             </Text>
@@ -119,9 +131,16 @@ export default function OtpScreen({
       <View style={styles.footer}>
         <Pressable
           style={styles.verifyButton}
-          onPress={() => {
+          onPress={async () => {
             if (otp.length === 6) {
-              onLogin();
+              try {
+                await AsyncStorage.setItem('mobileNumber', mobile);
+                onLogin();
+              } catch (error) {
+                console.log('Error saving mobile number:', error);
+              }
+            } else {
+              Alert.alert('Invalid OTP', 'Please enter the 6-digit OTP.');
             }
           }}
         >

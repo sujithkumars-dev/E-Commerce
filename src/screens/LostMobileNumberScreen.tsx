@@ -7,9 +7,9 @@ import {
   Pressable,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-// import {useNavigation} from '@react-navigation/native';
-// import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-// import type {RootStackParamList} from '../navigation/AppNavigator';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import type {AuthStackParamList} from '../Navigation/AuthStack';
 import {Formik} from 'formik';
 import * as Yup from 'yup';
 
@@ -28,6 +28,8 @@ const LostMobileSchema = Yup.object().shape({
 });
 
 export default function LostMobileNumberScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const [mobileFocused, setMobileFocused] = useState(false);
   const [emailFocused, setEmailFocused] = useState(false);
 
@@ -37,7 +39,7 @@ export default function LostMobileNumberScreen() {
       {/* Back */}
       <Pressable
         style={styles.backButton}
-        onPress={() => {}}
+        onPress={() => navigation.goBack()}
       >
         <Text style={styles.backArrow}>‹</Text>
       </Pressable>
@@ -50,11 +52,11 @@ export default function LostMobileNumberScreen() {
         validationSchema={LostMobileSchema}
         validateOnChange={true}
         validateOnBlur={true}
-        onSubmit={async values => {
-          console.log('Mobile:', values.mobile);
-          console.log('Email:', values.email);
-
-          // API call can come here later
+        onSubmit={values => {
+          navigation.navigate('EmailOtp', {
+            email: values.email,
+            mobile: values.mobile,
+          });
         }}
       >
         {({

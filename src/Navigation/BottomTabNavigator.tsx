@@ -7,8 +7,7 @@ import CategoriesScreen from '../screens/CategoryScreen';
 import WishListScreen from '../screens/WishListScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import ProfileStack from './ProfileStack';
-import ProductsScreen from '../screens/ProductsScreen';
-import ProductStack from './ProductStack';
+import CartScreen from '../screens/CartScreen';
 import { Pressable } from 'react-native';
 
 type BottomTabNavigatorProps = {
@@ -20,7 +19,7 @@ export type BottomTabParamList = {
     Categories: undefined;
     Wishlist: undefined;
     Profile: undefined;
-    Products: undefined;
+    Cart: undefined;
 };
 
 const Tab = createBottomTabNavigator<BottomTabParamList>();
@@ -96,12 +95,12 @@ export default function BottomTabNavigator({
                 }}
             />
             <Tab.Screen
-                name="Products"
-                component={ProductStack}
+                name="Cart"
+                component={CartScreen}
                 options={{
                     tabBarIcon: ({ color, focused }) => (
                         <Feather
-                            name="shopping-bag"
+                            name="shopping-cart"
                             size={focused ? 25 : 23}
                             color={color}
                         />

@@ -15,7 +15,9 @@ import { fonts } from '../theme/fonts';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import type { ProfileStackParamList } from '../navigation/ProfileStack';
+import type { ProfileStackParamList } from '../Navigation/ProfileStack';
+import type { BottomTabParamList } from '../Navigation/BottomTabNavigator';
+import { useAuth } from '../context/AuthContext';
 
 type ProfileScreenProps = {
   onLogout: () => void;
@@ -25,6 +27,7 @@ type AccountItem = {
   icon: string;
   iconColor: string;
   screen?: keyof ProfileStackParamList;
+  tab?: keyof BottomTabParamList;
 };
 
 const accountSections: {
@@ -41,34 +44,34 @@ const accountSections: {
           screen: 'MyAccount',
         },
         {
-          name: 'Subscriptions',
-          icon: 'credit-card',
+          name: 'Saved Addresses',
+          icon: 'map-pin',
           iconColor: '#00BFA5',
-          screen: 'Subscriptions',
+          screen: 'Addresses',
         },
       ],
     },
 
     {
-      title: 'Activity',
+      title: 'My Orders & Activity',
       data: [
         {
-          name: 'My Bookmarks',
-          icon: 'bookmark',
+          name: 'My Orders',
+          icon: 'package',
           iconColor: '#2196F3',
-          screen: 'MyBookmarks',
+          screen: 'Orders',
         },
         {
-          name: 'Mega Battle Leader Board',
-          icon: 'award',
-          iconColor: '#00BFA5',
-          screen: 'MegaBattle',
+          name: 'My Wishlist',
+          icon: 'heart',
+          iconColor: '#EC4899',
+          tab: 'Wishlist',
         },
         {
-          name: 'My Performance',
-          icon: 'pie-chart',
+          name: 'My Cart',
+          icon: 'shopping-cart',
           iconColor: '#9C5CFF',
-          screen: 'MyPerformance',
+          tab: 'Cart',
         },
       ],
     },
@@ -84,7 +87,7 @@ const accountSections: {
         },
         {
           name: 'Refer a Friend',
-          icon: 'share-outline',
+          icon: 'share-2',
           iconColor: '#2979FF',
           screen: 'ReferFriend',
         },
@@ -129,181 +132,96 @@ const accountSections: {
 export default function ProfileScreen({
   onLogout,
 }: ProfileScreenProps) {
+  const { user, userProfile } = useAuth();
   const navigation =
     useNavigation<
       NativeStackNavigationProp<ProfileStackParamList>
     >();
+  const displayName = userProfile?.fullName || user?.email || 'ShopQ User';
+  const displayEmail = userProfile?.email || user?.email || '';
+
+  const renderProfileHeader = () => (
+    <View style={styles.profileCard}>
+      {/* Profile */}
+      <View style={styles.profileContainer}>
+        <Image
+          source={{
+            uri: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300',
+          }}
+          style={styles.profileImage}
+        />
+
+        <View style={styles.profileInfo}>
+          <Text style={styles.name}>{displayName}</Text>
+          {Boolean(displayEmail) && (
+            <Text style={styles.degree}>{displayEmail}</Text>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.container}>
-
-        <View style={styles.profileCard}>
-
-          {/* Profile */}
-          <View style={styles.profileContainer}>
-
-            <Image
-              source={{
-                uri: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300',
+        <SectionList
+          sections={accountSections}
+          keyExtractor={(item, index) => `${item.name}-${index}`}
+          showsVerticalScrollIndicator={false}
+          stickySectionHeadersEnabled={false}
+          ListHeaderComponent={renderProfileHeader}
+          contentContainerStyle={styles.listContent}
+          renderSectionHeader={({ section }) =>
+            section.title ? (
+              <Text style={styles.accountTitle}>{section.title}</Text>
+            ) : null
+          }
+          renderItem={({ item }) => (
+            <Pressable
+              style={[
+                styles.accountRow,
+                item.name === 'Log Out' && styles.logoutRow,
+              ]}
+              onPress={() => {
+                if (item.name === 'Log Out') {
+                  onLogout();
+                } else if (item.tab) {
+                  (navigation.getParent() as any)?.navigate(item.tab);
+                } else if (item.screen) {
+                  navigation.navigate(item.screen);
+                }
               }}
-              style={styles.profileImage}
-            />
-
-            <View style={styles.profileInfo}>
-
-              <Text style={styles.name}>
-                Kristin Watson
-              </Text>
-
-              <Text style={styles.degree}>
-                Bachelor of Dental Surgery
-              </Text>
-
-              <Pressable style={styles.verifyRow}>
-
-                <Text style={styles.verifyText}>
-                  ⚠ Verify Email
-                </Text>
-
-                <Feather
-                  name="chevron-right"
-                  size={18}
-                  color="#FF9800"
-                />
-
-              </Pressable>
-
-            </View>
-
-          </View>
-
-
-          <View style={styles.planContainer}>
-
-            <View style={styles.crownContainer}>
-              <Text style={styles.crown}>
-                ♛
-              </Text>
-            </View>
-
-            <View style={styles.planInfo}>
-
-              <Text style={styles.planTitle}>
-                Monthly Plan
-              </Text>
-
-              <Text style={styles.renewalText}>
-                Next Renewal on 04 Jun 2024
-              </Text>
-
-            </View>
-
-            <Pressable style={styles.viewButton}>
-
-              <Text style={styles.viewText}>
-                View
-              </Text>
-
-              <Feather
-                name="chevron-right"
-                size={17}
-                color="#1683FF"
-              />
-
-            </Pressable>
-
-          </View>
-
-        </View>
-
-
-
-        <View style={styles.listContainer}>
-
-          <SectionList
-            sections={accountSections}
-
-            keyExtractor={(item, index) =>
-              `${item.name}-${index}`
-            }
-
-            showsVerticalScrollIndicator={false}
-            stickySectionHeadersEnabled={false}
-
-            renderSectionHeader={({ section }) => (
-              <Text style={styles.accountTitle}>
-                {section.title}
-              </Text>
-            )}
-
-            renderItem={({ item }) => (
-
-              <Pressable
+            >
+              <View
                 style={[
-                  styles.accountRow,
-                  item.name === 'Log Out' &&
-                  styles.logoutRow,
+                  styles.iconContainer,
+                  {
+                    backgroundColor: `${item.iconColor}15`,
+                  },
                 ]}
-                onPress={() => {
-
-                  if (item.name === 'Log Out') {
-                    onLogout();
-
-                  } else if (item.screen) {
-                    navigation.navigate(item.screen);
-                  }
-
-                }}
               >
+                <Feather
+                  name={item.icon as any}
+                  size={19}
+                  color={item.iconColor}
+                />
+              </View>
 
-                <View
-                  style={[
-                    styles.iconContainer,
-                    {
-                      backgroundColor:
-                        item.name === 'Log Out'
-                          ? 'transparent'
-                          : `${item.iconColor}15`,
-                    },
-                  ]}
-                >
+              <Text
+                style={[
+                  styles.accountText,
+                  item.name === 'Log Out' && styles.logoutText,
+                ]}
+              >
+                {item.name}
+              </Text>
 
-                  <Feather
-                    name={item.icon as any}
-                    size={19}
-                    color={item.iconColor}
-                  />
-
-                </View>
-
-
-                <Text
-                  style={[
-                    styles.accountText,
-                    item.name === 'Log Out' &&
-                    styles.logoutText,
-                  ]}
-                >
-                  {item.name}
-                </Text>
-
-
-                {item.name !== 'Log Out' && (
-                  <Feather
-                    name="chevron-right"
-                    size={18}
-                    color="#999999"
-                  />
-                )}
-
-              </Pressable>
-
-            )}
-
-          />
-
-        </View>
-
+              {item.name !== 'Log Out' && (
+                <Feather name="chevron-right" size={18} color="#999999" />
+              )}
+            </Pressable>
+          )}
+        />
       </View>
     </SafeAreaView>
   );
@@ -363,6 +281,7 @@ const styles = StyleSheet.create({
   profileCard: {
     marginHorizontal: 16,
     marginTop: 15,
+    marginBottom: 16,
     padding: 15,
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
@@ -439,8 +358,8 @@ const styles = StyleSheet.create({
   },
 
 
-  listContainer: {
-    flex: 1,
+  listContent: {
+    paddingBottom: 24,
   },
 
   accountTitle: {
@@ -487,15 +406,14 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
   },
   logoutRow: {
-    height: 58,
+    minHeight: 58,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 15,
-
     borderTopWidth: 1,
     borderTopColor: '#EEEEEE',
-
-    marginTop: 4,
+    borderBottomWidth: 0,
+    marginTop: 12,
   },
 
   logoutIconContainer: {

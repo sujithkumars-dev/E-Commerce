@@ -15,7 +15,7 @@ export type ProductStackParamList = {
   ProductsMain: undefined;
 
   ProductDetail: {
-    id: number;
+    productId: string;
   };
 };
 

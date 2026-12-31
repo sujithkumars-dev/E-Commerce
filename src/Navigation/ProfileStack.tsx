@@ -3,10 +3,8 @@ import {createNativeStackNavigator} from '@react-navigation/native-stack';
 
 import ProfileScreen from '../screens/ProfileScreen';
 import MyAccountScreen from '../screens/MyAccountScreen';
-import SubscriptionScreen from '../screens/SubscriptionsScreen';
-import MyBookMarkScreenScreen from '../screens/MyBookMarkScreen';
-import MegaBattleScreen from '../screens/MegaBattleScreen';
-import MyPerformanceScreen from '../screens/MyPerformanceScreen';
+import OrdersScreen from '../screens/OrdersScreen';
+import AddressesScreen from '../screens/AddressesScreen';
 import ContactUsScreen from '../screens/ContactUsScreen';
 import referFriendScreen from '../screens/ReferFriendScreen';
 import FaqScreen from '../screens/FaqScreen';
@@ -17,10 +15,8 @@ import PrivacyPolicyScreen from '../screens/PrivacyPolicyScreen';
 export type ProfileStackParamList = {
   ProfileMain: undefined;
   MyAccount: undefined;
-  Subscriptions: undefined;
-  MyBookmarks: undefined;
-  MegaBattle: undefined;
-  MyPerformance: undefined;
+  Orders: undefined;
+  Addresses: undefined;
   ContactUs: undefined;
   ReferFriend: undefined;
   FAQ: undefined;
@@ -59,21 +55,13 @@ export default function ProfileStack({
         name="MyAccount"
         component={MyAccountScreen}
       />
-         <Stack.Screen
-        name="Subscriptions"
-        component={SubscriptionScreen}
+      <Stack.Screen
+        name="Orders"
+        component={OrdersScreen}
       />
-        <Stack.Screen
-        name="MyBookmarks"
-        component={MyBookMarkScreenScreen}
-      />
-         <Stack.Screen
-        name="MegaBattle"
-        component={MegaBattleScreen}
-      />
-       <Stack.Screen
-        name="MyPerformance"
-        component={MyPerformanceScreen}
+      <Stack.Screen
+        name="Addresses"
+        component={AddressesScreen}
       />
         <Stack.Screen
         name="ContactUs"

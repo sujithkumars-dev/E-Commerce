@@ -12,10 +12,10 @@ import {colors} from '../theme/colors';
 import {fonts} from '../theme/fonts';
 
 type Props = {
-  navigation: any;
+  onLogin: () => void;
 };
 
-export default function NewMobileNumberScreen() {
+export default function PhoneNumberChangedScreen({onLogin}: Props) {
   return (
     <SafeAreaView style={styles.container}>
 
@@ -46,7 +46,7 @@ export default function NewMobileNumberScreen() {
 
         <Pressable
           style={styles.shoppingButton}
-        //   onPress={() => navigation.navigate('Home')}
+          onPress={onLogin}
         >
           <Text style={styles.shoppingText}>
             Go Shopping

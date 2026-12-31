@@ -73,3 +73,20 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Firebase service account
+secrets/
+
+# Android signing keys
+*.jks
+*.keystore
+
+# Gradle backup
+*.bak
